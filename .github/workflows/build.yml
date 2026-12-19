@@ -25,6 +25,19 @@ jobs:
         shell: pwsh
         run: |
           Get-Content build-log.txt | Select-String -Pattern 'error|warning C4' | Select-Object -First 40 | ForEach-Object { Write-Output "::error::$($_.Line)" }
+      - name: Compare exports and DLL imports with v1.3.1
+        shell: pwsh
+        run: |
+          git fetch --depth 1 origin 505106f
+          git worktree add ..\base 505106f
+          Push-Location ..\base; cmd /c build.bat; Pop-Location
+          foreach ($k in 'exports','dependents') {
+            $a = dumpbin /nologo /$k ..\base\build\LeonidaVoices.asi | Select-String '^\s+(\d+\s+\w+\s+\w+\s+\S+|\S+\.dll)\s*$' | ForEach-Object { $_.Line.Trim() -replace '^\d+\s+\w+\s+\w+\s+','' }
+            $b = dumpbin /nologo /$k build\LeonidaVoices.asi | Select-String '^\s+(\d+\s+\w+\s+\w+\s+\S+|\S+\.dll)\s*$' | ForEach-Object { $_.Line.Trim() -replace '^\d+\s+\w+\s+\w+\s+','' }
+            $d = Compare-Object @($a) @($b)
+            if ($d) { Write-Output "::error::$k differ from v1.3.1: $($d | Out-String)"; exit 1 }
+            Write-Output "::notice::$k same as v1.3.1: $($b -join ', ')"
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: LeonidaVoices-asi
