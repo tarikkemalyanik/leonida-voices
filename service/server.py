@@ -68,7 +68,7 @@ class Stt:
     def transcribe(self, audio, lang="fr", timestamps=False, hint=""):
         if self.pipe is None:
             raise RuntimeError("whisper pas pret" + (f" ({self.error})" if self.error else ""))
-        gk = {"language": "french" if lang == "fr" else "english", "task": "transcribe"}
+        gk = {"language": {"fr": "french", "tr": "turkish"}.get(lang, "english"), "task": "transcribe"}
         if hint:  # prenoms des gens autour : Whisper les ecrit juste (idee de ViceNET)
             try:
                 gk["prompt_ids"] = self.pipe.tokenizer.get_prompt_ids(hint, return_tensors="pt").to(self.pipe.device)

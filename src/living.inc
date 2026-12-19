@@ -105,7 +105,7 @@ float angleGap(float a, float b);
 // Le PNJ vient face a l'autre (le joueur ou quelqu'un de NEAR) et ils jouent l'animation a deux.
 void runPair(Ped mover, Ped anchor, PairAnim pa) {
     if (!exists(mover) || !exists(anchor)) return;
-    if (inVehicle(mover) || inVehicle(anchor)) return status(C.french ? "Pas dans une voiture" : "Not in a car");
+    if (inVehicle(mover) || inVehicle(anchor)) return status(T3("Not in a car", "Pas dans une voiture", "Arabadayken olmaz"));
     if (anchor != me() && protectedPed(anchor)) return logf("a deux %s : l'autre est un personnage du scenario, ignore", pa.act);
     if (flat(coords(mover), coords(anchor)) > 1.8f) {
         vh::invoke<void>(id::CLEAR_PED_TASKS, mover, FALSE, FALSE);
@@ -206,22 +206,22 @@ bool livingAct(Npc& n, const Act& r) {
         return true;
     }
     // relation avec le joueur : gardee dans le repertoire
-    auto relation = [&](const char* rel, const char* fr, const char* en) {
+    auto relation = [&](const char* rel, const char* fr, const char* en, const char* tr) {
         n.rel = rel;
         addContact(n);
         saveMemory(n);
-        status(fmt(C.french ? fr : en, n.name.c_str()), 6000);
+        status(fmt(T3(en, fr, tr), n.name.c_str()), 6000);
     };
     if (a == "give_number") {
         if (n.rel.empty() || n.rel == "ex") n.rel = "contact";
         addContact(n);
         saveMemory(n);
-        status(fmt(C.french ? "%s t'a donn\xC3\xA9 son num\xC3\xA9ro (menu F3 > Contacts)" : "%s gave you their number (F3 menu > Contacts)", n.name.c_str()), 7000);
+        status(fmt(T3("%s gave you their number (F3 menu > Contacts)", "%s t'a donn\xC3\xA9 son num\xC3\xA9ro (menu F3 > Contacts)", "%s sana numaras\xC4\xB1n\xC4\xB1 verdi (F3 men\xC3\xBCs\xC3\xBC > Rehber)"), n.name.c_str()), 7000);
         return true;
     }
-    if (a == "start_dating") return relation("dating", "Tu sors avec %s", "You're dating %s"), true;
-    if (a == "marry") return relation("married", "Tu es mari\xC3\xA9(e) \xC3\xA0 %s", "You married %s"), true;
-    if (a == "break_up") return relation("ex", "%s et toi, c'est fini", "You and %s broke up"), true;
+    if (a == "start_dating") return relation("dating", "Tu sors avec %s", "You're dating %s", "%s ile \xC3\xA7\xC4\xB1k\xC4\xB1yorsun"), true;
+    if (a == "marry") return relation("married", "Tu es mari\xC3\xA9(e) \xC3\xA0 %s", "You married %s", "%s ile evlendin"), true;
+    if (a == "break_up") return relation("ex", "%s et toi, c'est fini", "You and %s broke up", "%s ile ayr\xC4\xB1ld\xC4\xB1n\xC4\xB1z"), true;
     return moreAct(n, r);
 }
 
@@ -237,11 +237,11 @@ void callContact(int id) {
         if (n.pid == id && alive(n.ped)) {
             n.target = me(), n.fast = false, n.greetOnArrive = true;
             startChain(n, Npc::Chain::Goto, "come");
-            return status(fmt(C.french ? "%s arrive" : "%s is coming", n.name.c_str()), 5000);
+            return status(fmt(T3("%s is coming", "%s arrive", "%s geliyor"), n.name.c_str()), 5000);
         }
     const uint64_t model = c->model;
     const std::string name = c->name;
-    status(fmt(C.french ? "Tu appelles %s..." : "Calling %s...", name.c_str()), 4000);
+    status(fmt(T3("Calling %s...", "Tu appelles %s...", "%s aran\xC4\xB1yor..."), name.c_str()), 4000);
     gameJob([id, model, name] {
         const Ped p = me();
         if (!exists(p)) return;
@@ -251,7 +251,7 @@ void callContact(int id) {
         std::string why;
         if (!vspawn::ped(model, at, 0.f, &np, &why)) {
             logf("repertoire : %s ne vient pas (%s)", name.c_str(), why.c_str());
-            return status(fmt(C.french ? "%s ne r\xC3\xA9pond pas" : "%s doesn't pick up", name.c_str()), 6000);
+            return status(fmt(T3("%s doesn't pick up", "%s ne r\xC3\xA9pond pas", "%s a\xC3\xA7m\xC4\xB1yor"), name.c_str()), 6000);
         }
         vh::invoke<void>(id::SET_ENTITY_AS_MISSION_ENTITY, np, TRUE, TRUE);
         Npc& n = meet(np);
@@ -262,7 +262,7 @@ void callContact(int id) {
         n.target = p, n.fast = false, n.greetOnArrive = true;
         startChain(n, Npc::Chain::Goto, "come");
         logf("repertoire : %s arrive (%s, %zu souvenir(s))", n.name.c_str(), n.rel.c_str(), n.notes.size());
-        status(fmt(C.french ? "%s arrive" : "%s is on the way", n.name.c_str()), 6000);
+        status(fmt(T3("%s is on the way", "%s arrive", "%s yolda"), n.name.c_str()), 6000);
     });
 }
 

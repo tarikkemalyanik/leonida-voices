@@ -88,9 +88,9 @@ void releaseEntity(const Entity& e) {
 }
 
 void callCops(const Ped& caller, const Ped& suspect) {
-    if (g_copsBusy) return status(C.french ? "La police est d\xC3\xA9j\xC3\xA0 en route" : "The police are already on their way", 5000);
+    if (g_copsBusy) return status(T3("The police are already on their way", "La police est d\xC3\xA9j\xC3\xA0 en route", "Polis zaten yolda"), 5000);
     g_copsBusy = true;
-    status(C.french ? "Appel \xC3\xA0 la police..." : "Calling the police...", 5000);
+    status(T3("Calling the police...", "Appel \xC3\xA0 la police...", "Polis aran\xC4\xB1yor..."), 5000);
     longJob([caller, suspect] {
         WAIT(5000);  // le temps de l'appel
         const Ped p = me();
@@ -126,10 +126,10 @@ void callCops(const Ped& caller, const Ped& suspect) {
         if (!made) {
             g_copsBusy = false;
             if (car.valid()) releaseEntity(car);
-            return status(C.french ? "La police ne vient pas" : "The police aren't coming", 5000);
+            return status(T3("The police aren't coming", "La police ne vient pas", "Polis gelmiyor"), 5000);
         }
         logf("police : %d agent(s) %s, a %.0f m de la scene", made, car.valid() ? "en voiture" : "a pied", flat(at, scene));
-        status(C.french ? "La police arrive" : "The police are on their way", 6000);
+        status(T3("The police are on their way", "La police arrive", "Polis geliyor"), 6000);
         if (car.valid() && cops[0].valid()) driveTo(cops[0], car, scene, true);
         else
             for (const Ped& c : cops)
@@ -159,11 +159,11 @@ void callCops(const Ped& caller, const Ped& suspect) {
                 const Ped& c = cops[i];
                 if (!c.valid() || !alive(c)) continue;
                 if (armed) vh::invoke<void>(id::TASK_COMBAT_PED, c, suspect, 0u, 0, 0, 0);
-                else if (i == 0 || !cops[0].valid()) arrestJob(c, suspect, C.french ? "La police" : "The police");
+                else if (i == 0 || !cops[0].valid()) arrestJob(c, suspect, T3("The police", "La police", "Polis"));
                 else vh::invoke<void>(id::TASK_GO_TO_ENTITY, c, suspect, -1, 2.5f, 1.0f);  // le collegue couvre
             }
         logf("police : sur place, %s", !target ? "personne a arreter, ils patrouillent" : armed ? "suspect arme : ils le neutralisent" : "ils arretent le suspect");
-        status(C.french ? "La police est sur place" : "The police have arrived", 5000);
+        status(T3("The police have arrived", "La police est sur place", "Polis geldi"), 5000);
         g_copsBusy = false;  // sur place : on peut deja en rappeler d'autres
         for (int i = 0; i < 180; ++i) {  // 90 s, puis le jeu les reprend
             if (target && (!exists(suspect) || downed(suspect) || safe<bool>(id::IS_PED_CUFFED, suspect))) {
@@ -192,7 +192,7 @@ void ownCarJob(Ped ped) {
             uint64_t model = m->carModel;
             if (!model && !g_seenCars.empty()) model = g_seenCars[size_t(irand(0, int(g_seenCars.size()) - 1))];
             if (!model) {
-                status(fmt(C.french ? "%s n'a pas de voiture par ici" : "%s has no car around here", m->name.c_str()), 6000);
+                status(fmt(T3("%s has no car around here", "%s n'a pas de voiture par ici", "%s: buralarda arabas\xC4\xB1 yok"), m->name.c_str()), 6000);
                 return endWait(ped, "use_own_car", "pas de voiture");
             }
             const Vector3 c = coords(ped), f = vh::invoke<Vector3>(id::GET_ENTITY_FORWARD_VECTOR, ped);
@@ -200,7 +200,7 @@ void ownCarJob(Ped ped) {
             Vehicle made;
             if (!spawnVehicle(model, at, 0.f, &made) || !made.valid()) {
                 logf("voiture de %s : le jeu ne l'a pas fait apparaitre (%016llX)", m->name.c_str(), (unsigned long long)model);
-                status(fmt(C.french ? "La voiture de %s n'est pas l\xC3\xA0" : "%s's car isn't around", m->name.c_str()), 6000);
+                status(fmt(T3("%s's car isn't around", "La voiture de %s n'est pas l\xC3\xA0", "%s: arabas\xC4\xB1 burada de\xC4\x9Fil"), m->name.c_str()), 6000);
                 return endWait(ped, "use_own_car", "voiture pas apparue");
             }
             vh::invoke<void>(id::SET_ENTITY_AS_MISSION_ENTITY, made, TRUE, TRUE);
@@ -251,7 +251,7 @@ void deliverJob(Ped ped, Ped t, std::string msg) {
         Npc& m = meet(t);  // peut deplacer g_npcs
         remember(m, from + " told you, from the player: " + msg);
         saveMemory(m);
-        status(fmt(C.french ? "%s a transmis ton message \xC3\xA0 %s" : "%s passed your message to %s", from.c_str(), m.name.c_str()), 6000);
+        status(fmt(T3("%s passed your message to %s", "%s a transmis ton message \xC3\xA0 %s", "%s mesaj\xC4\xB1n\xC4\xB1 iletti (alan: %s)"), from.c_str(), m.name.c_str()), 6000);
         logf("commission : %s -> %s : %s", from.c_str(), m.name.c_str(), msg.c_str());
         if (Npc* g = findNpc(ped)) remember(*g, "you told " + m.name + ": " + msg);
         vh::invoke<void>(id::TASK_GO_TO_ENTITY, ped, me(), 20000, 2.0f, 1.0f);
@@ -273,7 +273,7 @@ void outfitJob(Ped ped) {
         std::string why;
         if (!vspawn::ped(model, c, h, &f, &why)) {
             logf("tenue de %s : %s", m->name.c_str(), why.c_str());
-            return status(C.french ? "Pas pu changer de tenue" : "Couldn't change outfit");
+            return status(T3("Couldn't change outfit", "Pas pu changer de tenue", "K\xC4\xB1yafet de\xC4\x9Fi\xC5\x9Ftirilemedi"));
         }
         m = findNpc(ped);
         if (!m) return void(deletePed(f));
@@ -286,7 +286,7 @@ void outfitJob(Ped ped) {
         if (w) giveWeapon(f, w, false);
         if (m->mode == Mode::Following || m->mode == Mode::Bodyguard) startFollow(*m);
         else vh::invoke<void>(id::TASK_TURN_PED_TO_FACE_ENTITY, f, me(), 4000, 0.f, 0.f, 0.f);
-        status(fmt(C.french ? "%s a chang\xC3\xA9 de tenue" : "%s changed outfit", m->name.c_str()), 5000);
+        status(fmt(T3("%s changed outfit", "%s a chang\xC3\xA9 de tenue", "%s k\xC4\xB1yafetini de\xC4\x9Fi\xC5\x9Ftirdi"), m->name.c_str()), 5000);
         logf("tenue : %s change de tenue", m->name.c_str());
     });
 }
@@ -311,7 +311,7 @@ void handOverJob(Ped ped, Ped t, std::string item, int cash) {
         if (cash > 0) m.wallet += cash, vh::invoke<void>(id::SET_PED_MONEY, t, m.wallet);
         remember(m, from + " gave you " + what);
         if (Npc* gg = findNpc(ped)) remember(*gg, "you gave " + m.name + " " + what);
-        status(fmt(C.french ? "%s donne %s \xC3\xA0 %s" : "%s gives %s to %s", from.c_str(), what.c_str(), m.name.c_str()), 6000);
+        status(fmt(T3("%s gives %s to %s", "%s donne %s \xC3\xA0 %s", "%s veriyor: %s (alan: %s)"), from.c_str(), what.c_str(), m.name.c_str()), 6000);
     });
 }
 
@@ -335,18 +335,17 @@ bool moreAct(Npc& n, const Act& r) {
     const Ped ped = n.ped, p = me();
     const uint64_t t = now();
     const bool follows = n.mode == Mode::Following || n.mode == Mode::Bodyguard;
-    const bool fr = C.french;
     // parametre texte : entre parentheses (place), sinon rien
     const bool placeIsNum = !r.place.empty() && r.place.find_first_not_of("0123456789 ") == std::string::npos;
     const std::string text = placeIsNum ? std::string() : r.place;
-    auto say = [&](const char* f, const char* e, uint64_t ms = 6000) { status(fmt(fr ? f : e, n.name.c_str()), ms); };
+    auto say = [&](const char* f, const char* e, const char* tr, uint64_t ms = 6000) { status(fmt(T3(e, f, tr), n.name.c_str()), ms); };
     auto keep = [&] { saveMemory(n); };
 
     // ---- dettes (le joueur doit : owed > 0 ; il doit au joueur : owed < 0)
     if (a == "lend_money" || a == "repay_player") {
         const int want = r.n > 0 ? r.n : a == "repay_player" ? -n.owed : std::min(50, n.wallet);
         const int amount = std::clamp(want, 0, n.wallet);
-        if (amount <= 0) return say("%s n'a pas l'argent", "%s doesn't have the money"), true;
+        if (amount <= 0) return say("%s n'a pas l'argent", "%s doesn't have the money", "%s: paras\xC4\xB1 yok"), true;
         n.wallet -= amount;
         vh::invoke<void>(id::SET_PED_MONEY, ped, n.wallet);
         payPlayer(n.name, amount);
@@ -370,10 +369,12 @@ bool moreAct(Npc& n, const Act& r) {
             n.dueAt = t + 180000;
             armIfNeeded(ped);
             remember(n, fmt("you told the player to pay you $%d or else", amount));
-            status(fmt(fr ? "%s te racke : %d $ dans 3 min, sinon..." : "%s is shaking you down: $%d within 3 min, or else", n.name.c_str(), amount), 7000);
+            status(fmt(T3("%s is shaking you down: $%d within 3 min, or else", "%s te racke : %d $ dans 3 min, sinon...",
+                          "%s sana hara\xC3\xA7 kesiyor: 3 dakikada %d $, yoksa..."), n.name.c_str(), amount), 7000);
         } else {
             remember(n, fmt("you put $%d on the player's tab", amount));
-            status(fmt(fr ? "%s te met %d $ sur ton ardoise (tu lui dois %d $)" : "%s puts $%d on your tab (you owe $%d)", n.name.c_str(), amount, n.owed), 6000);
+            status(fmt(T3("%s puts $%d on your tab (you owe $%d)", "%s te met %d $ sur ton ardoise (tu lui dois %d $)",
+                          "%s hesab\xC4\xB1na %d $ yazd\xC4\xB1 (ona %d $ bor\xC3\xA7lusun)"), n.name.c_str(), amount, n.owed), 6000);
         }
         return keep(), true;
     }
@@ -382,7 +383,7 @@ bool moreAct(Npc& n, const Act& r) {
         const int mins = std::clamp(r.n > 0 && r.n <= 60 ? r.n : 5, 1, 60);
         n.dueAt = t + uint64_t(mins) * 60000;
         remember(n, fmt("you told the player to pay back the $%d within %d min", n.owed, mins));
-        status(fmt(fr ? "%s veut ses %d $ dans %d min" : "%s wants their $%d within %d min", n.name.c_str(), n.owed, mins), 7000);
+        status(fmt(T3("%s wants their $%d within %d min", "%s veut ses %d $ dans %d min", "%s %d $ istiyor, %d dakika i\xC3\xA7inde"), n.name.c_str(), n.owed, mins), 7000);
         return keep(), true;
     }
     if (a == "forgive_debt") {
@@ -390,31 +391,33 @@ bool moreAct(Npc& n, const Act& r) {
         n.owed = r.n > 0 ? std::max(0, n.owed - r.n) : 0;
         if (!n.owed) n.dueAt = 0;
         remember(n, n.owed ? fmt("you let some of the debt go: the player still owes $%d", n.owed) : std::string("you forgave the player's debt"));
-        status(fmt(fr ? "%s efface ta dette%s" : "%s lets your debt go%s", n.name.c_str(), n.owed ? (fr ? " en partie" : " in part") : ""), 6000);
+        status(fmt(T3("%s lets your debt go%s", "%s efface ta dette%s", "%s borcunu sildi%s"), n.name.c_str(),
+                   n.owed ? T3(" in part", " en partie", " (bir k\xC4\xB1sm\xC4\xB1n\xC4\xB1)") : ""), 6000);
         return keep(), true;
     }
 
     // ---- couple
-    auto setRel = [&](const char* rel, const char* frT, const char* enT, const char* note) {
+    auto setRel = [&](const char* rel, const char* frT, const char* enT, const char* trT, const char* note) {
         n.rel = rel;
         addContact(n);
         remember(n, note);
         keep();
-        status(fmt(fr ? frT : enT, n.name.c_str()), 6000);
+        status(fmt(T3(enT, frT, trT), n.name.c_str()), 6000);
     };
-    if (a == "hook_up") return setRel("lover", "%s et toi : sans prise de t\xC3\xAAte", "You and %s: no strings attached", "you and the player are lovers, nothing serious"), true;
-    if (a == "accept_proposal") return setRel("engaged", "Tu es fianc\xC3\xA9(e) \xC3\xA0 %s", "You're engaged to %s", "you said yes: you're engaged to the player"), true;
-    if (a == "call_off_engagement") return setRel("dating", "%s annule les fian\xC3\xA7" "ailles", "%s called off the engagement", "you called off the engagement"), true;
-    if (a == "divorce") return setRel("ex", "%s et toi avez divorc\xC3\xA9", "You and %s are divorced", "you divorced the player"), true;
+    if (a == "hook_up") return setRel("lover", "%s et toi : sans prise de t\xC3\xAAte", "You and %s: no strings attached", "%s ile tak\xC4\xB1l\xC4\xB1yorsunuz, ciddi bir \xC5\x9F" "ey yok", "you and the player are lovers, nothing serious"), true;
+    if (a == "accept_proposal") return setRel("engaged", "Tu es fianc\xC3\xA9(e) \xC3\xA0 %s", "You're engaged to %s", "%s ile ni\xC5\x9F" "anland\xC4\xB1n", "you said yes: you're engaged to the player"), true;
+    if (a == "call_off_engagement") return setRel("dating", "%s annule les fian\xC3\xA7" "ailles", "%s called off the engagement", "%s ni\xC5\x9F" "an\xC4\xB1 att\xC4\xB1", "you called off the engagement"), true;
+    if (a == "divorce") return setRel("ex", "%s et toi avez divorc\xC3\xA9", "You and %s are divorced", "%s ile bo\xC5\x9F" "and\xC4\xB1n\xC4\xB1z", "you divorced the player"), true;
     if (a == "ask_out") return remember(n, "you asked the player out"), keep(), true;
-    if (a == "propose") return remember(n, "you asked the player to marry you"), keep(), say("%s te demande en mariage", "%s proposed to you"), true;
+    if (a == "propose") return remember(n, "you asked the player to marry you"), keep(), say("%s te demande en mariage", "%s proposed to you", "%s sana evlenme teklif etti"), true;
     if (a == "open_relationship" || a == "close_relationship") {
         n.openRel = a == "open_relationship";
         remember(n, n.openRel ? "you and the player can see other people" : "you and the player are exclusive again");
         keep();
-        return say(n.openRel ? "Couple libre avec %s" : "Plus de couple libre avec %s", n.openRel ? "Open relationship with %s" : "Exclusive again with %s"), true;
+        return say(n.openRel ? "Couple libre avec %s" : "Plus de couple libre avec %s", n.openRel ? "Open relationship with %s" : "Exclusive again with %s",
+                   n.openRel ? "%s ile art\xC4\xB1k a\xC3\xA7\xC4\xB1k ili\xC5\x9Fki" : "%s ile yine sadece ikiniz"), true;
     }
-    if (a == "confess_affair") return remember(n, "you confessed to the player that you cheated"), keep(), say("%s avoue t'avoir tromp\xC3\xA9(e)", "%s confessed to cheating"), true;
+    if (a == "confess_affair") return remember(n, "you confessed to the player that you cheated"), keep(), say("%s avoue t'avoir tromp\xC3\xA9(e)", "%s confessed to cheating", "%s seni aldatt\xC4\xB1\xC4\x9F\xC4\xB1n\xC4\xB1 itiraf etti"), true;
     if (a == "expose_affair") {
         const std::string who = text.empty() ? "the player" : text;
         remember(n, "you know " + who + " cheated");
@@ -424,7 +427,7 @@ bool moreAct(Npc& n, const Act& r) {
     if (a == "forgive_affair") {
         remember(n, "you forgave the player for cheating");
         n.trust = std::min(5, n.trust + 1);
-        return keep(), say("%s te pardonne", "%s forgives you"), true;
+        return keep(), say("%s te pardonne", "%s forgives you", "%s seni affetti"), true;
     }
 
     // ---- tenue et objets
@@ -532,7 +535,7 @@ bool moreAct(Npc& n, const Act& r) {
             startRide(n, pax, r.place, leaving);
             return true;
         }
-        if (!leaving) return say("%s n'a pas de voiture sous la main", "%s has no car at hand"), true;
+        if (!leaving) return say("%s n'a pas de voiture sous la main", "%s has no car at hand", "%s: elinin alt\xC4\xB1nda araba yok"), true;
         // a pied : il va chercher sa voiture, puis s'en va avec
         waitChain(n, "use_own_car", 60000);
         n.resumeMode = Mode::Idle;
@@ -561,7 +564,7 @@ bool moreAct(Npc& n, const Act& r) {
         }
         n.nick = text;
         remember(n, "you call the player '" + text + "'");
-        status(fmt(fr ? "%s t'appelle maintenant \xC2\xAB %s \xC2\xBB" : "%s now calls you \"%s\"", n.name.c_str(), text.c_str()), 6000);
+        status(fmt(T3("%s now calls you \"%s\"", "%s t'appelle maintenant \xC2\xAB %s \xC2\xBB", "%s art\xC4\xB1k sana \"%s\" diyor"), n.name.c_str(), text.c_str()), 6000);
         return keep(), true;
     }
     if (a == "share_number") {
@@ -577,7 +580,7 @@ bool moreAct(Npc& n, const Act& r) {
             saveMemory(m);
             const std::string got = m.name;
             if (Npc* g = findNpc(ped)) remember(*g, "you gave the player " + got + "'s number");
-            status(fmt(C.french ? "%s t'a donn\xC3\xA9 le num\xC3\xA9ro de %s (F3 > Contacts)" : "%s gave you %s's number (F3 > Contacts)", from.c_str(), got.c_str()), 7000);
+            status(fmt(T3("%s gave you %s's number (F3 > Contacts)", "%s t'a donn\xC3\xA9 le num\xC3\xA9ro de %s (F3 > Contacts)", "%s sana bir numara verdi: %s (F3 > Rehber)"), from.c_str(), got.c_str()), 7000);
         });
         return true;
     }
@@ -622,7 +625,8 @@ bool moreAct(Npc& n, const Act& r) {
         if (r.n >= 1 && r.n <= 6) g_spacing = float(r.n);
         refollowAll();
         static const char* const frN[] = {"en vrac", "en ligne", "en file", "en V", "en cercle"};
-        status(fmt(fr ? "Le groupe se met %s" : "Group formation: %s", fr ? frN[g_formation] : kinds[g_formation]), 5000);
+        static const char* const trN[] = {"da\xC4\x9F\xC4\xB1n\xC4\xB1k", "yan yana", "arka arkaya", "V d\xC3\xBCzeni", "\xC3\xA7" "ember"};
+        status(fmt(T3("Group formation: %s", "Le groupe se met %s", "Grup dizili\xC5\x9Fi: %s"), T3(kinds[g_formation], frN[g_formation], trN[g_formation])), 5000);
         return true;
     }
     if (a == "set_pace") {
@@ -660,7 +664,7 @@ bool moreAct(Npc& n, const Act& r) {
             vh::invoke<void>(id::TASK_WANDER_STANDARD, m.ped, 10.f, 10);
             ++sent;
         }
-        if (sent) status(fmt(fr ? "Les renforts de %s rentrent chez eux" : "%s's backup heads home", n.name.c_str()), 5000);
+        if (sent) status(fmt(T3("%s's backup heads home", "Les renforts de %s rentrent chez eux", "%s: destek ekibi evine d\xC3\xB6n\xC3\xBCyor"), n.name.c_str()), 5000);
         return true;
     }
     if (a == "join_gang") {
@@ -670,7 +674,7 @@ bool moreAct(Npc& n, const Act& r) {
         const bool gang = g != pg && (gn.find("GANG") != std::string::npos || gn.find("MAFIA") != std::string::npos || gn == "DEALER");
         if (!gang) {
             remember(n, "the player wanted to join your crew, but you're not in a gang");
-            return say("%s n'est dans aucune bande", "%s isn't in a gang"), true;
+            return say("%s n'est dans aucune bande", "%s isn't in a gang", "%s bir \xC3\xA7" "eteye \xC3\xBCye de\xC4\x9Fil"), true;
         }
         vh::invoke<void>(id::SET_RELATIONSHIP_BETWEEN_GROUPS, 1, g, pg);
         vh::invoke<void>(id::SET_RELATIONSHIP_BETWEEN_GROUPS, 1, pg, g);
@@ -678,7 +682,7 @@ bool moreAct(Npc& n, const Act& r) {
         remember(n, "the player joined your crew");
         keep();
         logf("bande : le joueur rejoint le groupe %08X de %s", g, n.name.c_str());
-        return say("Tu fais partie de la bande de %s : ses potes ne t'attaquent plus", "You're in %s's crew: their people leave you alone"), true;
+        return say("Tu fais partie de la bande de %s : ses potes ne t'attaquent plus", "You're in %s's crew: their people leave you alone", "Art\xC4\xB1k %s \xC3\xA7" "etesindesin: adamlar\xC4\xB1 sana dokunmaz"), true;
     }
     return false;
 }
@@ -738,7 +742,7 @@ void moreTick() {
                 n.trust = std::max(-5, n.trust - 2);
                 remember(n, fmt("the player didn't pay you the $%d in time", n.owed));
                 saveMemory(n);
-                status(fmt(C.french ? "Tu n'as pas pay\xC3\xA9 %s \xC3\xA0 temps" : "You didn't pay %s in time", n.name.c_str()), 7000);
+                status(fmt(T3("You didn't pay %s in time", "Tu n'as pas pay\xC3\xA9 %s \xC3\xA0 temps", "%s: zaman\xC4\xB1nda \xC3\xB6" "demedin"), n.name.c_str()), 7000);
                 if (dist(coords(n.ped), coords(p)) < 35.f && !inVehicle(n.ped) && !n.foe.valid()) n.fists = true, engage(n, p);
             }
         }

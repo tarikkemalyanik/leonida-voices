@@ -50,7 +50,7 @@ them, threaten them or lie to them: it depends on who they are.
 
 ## What it can do
 
-**Talk naturally.** Push-to-talk (**B** on the keyboard, **D-pad →** on a gamepad by default), speak in **English or French**. The NPC in front of you (up to
+**Talk naturally.** Push-to-talk (**B** on the keyboard, **D-pad →** on a gamepad by default), speak in **English, French or Turkish**. The NPC in front of you (up to
 about 9 m) listens, turns to you and answers. Subtitles show what you said and what they answer. Rather type? Press
 **T**: a text box opens, **← →** picks who you talk to, **Enter** sends.
 
@@ -133,8 +133,10 @@ If you installed the service elsewhere, also copy the new `server.py` and `fastl
 4. *(Recommended)* Install the local voices: see [Local voices](#local-voices-recommended).
 5. Start the game, load your save, press **F3** and add your key(s).
 
-> **Menu language.** The F3 menu and the NPCs are in **English** by default. To play in **French**: **F3** → **NPC language**
-> → **← →**. This one setting switches both the menu and what the NPCs say (English or French).
+> **Menu language.** The F3 menu and the NPCs are in **English** by default. To play in **French** or **Turkish**: **F3** →
+> **NPC language** → **← →** (English → French → Turkish). This one setting switches both the menu and what the NPCs say.
+> You can also set `language=en`, `fr` or `tr` under `[general]` in `LeonidaVoices.ini`. Turkish uses Gemini voices:
+> the local voice engine (Qwen3-TTS) has no Turkish, so with **Local (PC)** selected the mod falls back to Gemini voices.
 
 ```
 vodka\
@@ -284,7 +286,7 @@ Several things at once work: *"Follow me and shoot anyone who attacks us."*
 On a gamepad: **D-pad / left stick** move and change · **A / Cross** select · **X / Square** clear · **B / Circle**
 close · **D-pad ↓** opens it.
 
-The menu is in **English** by default; **NPC language** switches it (and the NPCs) to **French** and back.
+The menu is in **English** by default; **NPC language** cycles it (and the NPCs) through **English**, **French** and **Turkish**.
 
 | Section | Setting | What it does |
 |---|---|---|
@@ -298,7 +300,7 @@ The menu is in **English** by default; **NPC language** switches it (and the NPC
 | | **Local service** | Its state; **Enter** checks it again |
 | | **Accent voices ready** | How many accent voices exist; **Enter** creates the common ones |
 | | **Listen to an accent** | Plays a sample of each accent |
-| **NPCs** | **NPC language** | English or French (also the menu's language) |
+| **NPCs** | **NPC language** | English, French or Turkish (also the menu's language) |
 | | **NPC compliance** | Easy · Normal · Hard |
 | **Display & sound** | **Subtitles · Voices in 3D space · Voice volume** | |
 | | **Mute game voices around** | Passers-by go quiet while you talk |

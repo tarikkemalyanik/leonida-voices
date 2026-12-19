@@ -133,7 +133,7 @@ inline std::string replySchema(const std::vector<std::string>&) {
 
 inline std::string geminiBody(const std::string& system, const std::vector<Turn>& history, const std::string& context,
                               const std::vector<uint8_t>* wav, const std::string& typed, const Model& model,
-                              const std::vector<std::string>& actions) {
+                              const std::vector<std::string>& actions, const char* audioNote = nullptr) {
     std::string b = "{\"systemInstruction\":{\"parts\":[{\"text\":" + jstr(system) + "}]},\"contents\":[";
     bool first = true;
     for (const Turn& t : history) {
@@ -142,6 +142,7 @@ inline std::string geminiBody(const std::string& system, const std::vector<Turn>
         first = false;
     }
     b += std::string(first ? "" : ",") + "{\"role\":\"user\",\"parts\":[";
+    if (wav && audioNote) b += "{\"text\":" + jstr(audioNote) + "},";  // langue parlee (turc)
     if (wav) b += "{\"inlineData\":{\"mimeType\":\"audio/wav\",\"data\":\"" + base64(wav->data(), wav->size()) + "\"}},";
     else b += "{\"text\":" + jstr("PLAYER: " + typed) + "},";
     b += "{\"text\":" + jstr(context) + "}]}],";
@@ -267,9 +268,9 @@ inline Reply parseReplyJson(const std::string& text) {
 
 inline Reply askGemini(const std::string& apiKey, const Model& model, const std::string& system, const std::vector<Turn>& history,
                        const std::string& context, const std::vector<uint8_t>* wav, const std::string& typed,
-                       const std::vector<std::string>& actions) {
+                       const std::vector<std::string>& actions, const char* audioNote = nullptr) {
     Reply r;
-    const std::string body = geminiBody(system, history, context, wav, typed, model, actions);
+    const std::string body = geminiBody(system, history, context, wav, typed, model, actions, audioNote);
     const HttpResult h = httpsPost(L"generativelanguage.googleapis.com",
                                    L"/v1beta/models/" + widen(model.id) + L":generateContent",
                                    {L"Content-Type: application/json", L"x-goog-api-key: " + widen(apiKey)}, body, 6500);

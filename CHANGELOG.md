@@ -2,6 +2,16 @@
 
 All notable changes to Leonida Voices. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Turkish: `language=tr` in `LeonidaVoices.ini`, or **NPC language** in F3 (← → cycles English → French → Turkish).
+  The menu, help, notifications and contacts are translated, NPCs answer in spoken street-style Turkish, Gemini
+  gets a Turkish hint for your voice, and the local service transcribes Turkish with Whisper. Turkish accent voices
+  are made with `tr-TR` and kept in a new `[voices_tr]` section. The local voice engine (Qwen3-TTS) has no Turkish,
+  so Turkish falls back to Gemini voices and says so. English and French are unchanged.
+
 ## [1.3.1] — 2026-12-16
 
 ### Fixed

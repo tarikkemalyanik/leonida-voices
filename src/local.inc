@@ -78,7 +78,7 @@ void localTurn(const TurnIn& in) {
     }
     const std::string models = C.aiOrder ? grq + (grq.empty() || gem.empty() ? "" : ",") + gem : gem + (gem.empty() || grq.empty() ? "" : ",") + grq;
     const std::string body = geminiBody(in.sys, in.hist, in.ctx, nullptr, "%%HEARD%%", kGeminiModels[in.first], in.acts);
-    std::string req = "{\"key\":" + jstr(in.key) + ",\"groq_key\":" + jstr(in.groqKey) + ",\"lang\":\"" + (C.french ? "fr" : "en") + "\",\"voice\":" + jstr(localVoiceName(in.bucket)) +
+    std::string req = "{\"key\":" + jstr(in.key) + ",\"groq_key\":" + jstr(in.groqKey) + ",\"lang\":\"" + langCode() + "\",\"voice\":" + jstr(localVoiceName(in.bucket)) +
                       ",\"sex\":\"" + (in.male ? "m" : "f") + "\",\"body\":" + jstr(body) + ",\"models\":[" + models + "]";
     if (in.greet) req += ",\"text\":" + jstr("[walks up and greets you without words]");
     else if (in.wav.empty()) req += ",\"text\":" + jstr(in.typed);
@@ -150,7 +150,7 @@ void localTurn(const TurnIn& in) {
             if (g_seq != seq) return;
             if (!in.key.empty()) return cloudTurn(in);
             g_waiting = false;  // Groq seul : sans le service, personne pour comprendre la voix
-            status(C.french ? "Service local en panne : sans lui, Groq ne peut pas t'entendre" : "Local service down: Groq can't hear you without it", 7000);
+            status(T3("Local service down: Groq can't hear you without it", "Service local en panne : sans lui, Groq ne peut pas t'entendre", "Yerel servis \xC3\xA7\xC3\xB6kt\xC3\xBC: o olmadan Groq seni duyamaz"), 7000);
             if (Npc* m = findNpc(in.who); m && m->mode == Mode::Thinking) m->mode = Mode::Listening;
         });
     });

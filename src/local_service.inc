@@ -79,7 +79,7 @@ std::string svcInfoText() {
 bool launchService() {
     const std::wstring home = localHome(), py = home + L"\\venv\\Scripts\\pythonw.exe", script = home + L"\\server.py";
     if (GetFileAttributesW(py.c_str()) == INVALID_FILE_ATTRIBUTES || GetFileAttributesW(script.c_str()) == INVALID_FILE_ATTRIBUTES) {
-        svcInfo(C.french ? "pas install\xC3\xA9 (service\\install.ps1)" : "not installed (service\\install.ps1)");
+        svcInfo(T3("not installed (service\\install.ps1)", "pas install\xC3\xA9 (service\\install.ps1)", "kurulu de\xC4\x9Fil (service\\install.ps1)"));
         return false;
     }
     std::wstring cmd = L"\"" + py + L"\" \"" + script + L"\" --port " + std::to_wstring(localPort()) + L" --parent " +
@@ -119,7 +119,7 @@ void svcCheck() {
         g_svcWarm = j["qwen_warm"].b;
         if (!j["stt_error"].str().empty() || !j["qwen_error"].str().empty()) {
             g_svc = SvcFailed;
-            svcInfo(C.french ? "erreur (voir service.log)" : "error (see service.log)");
+            svcInfo(T3("error (see service.log)", "erreur (voir service.log)", "hata (service.log dosyas\xC4\xB1na bak)"));
             logf("service local : %s / %s", j["stt_error"].str().c_str(), j["qwen_error"].str().c_str());
         } else if (stt && qwen) {
             g_svc = SvcReady;
@@ -133,11 +133,11 @@ void svcCheck() {
                 g_svcPrepSent = true;
                 localHttp(L"POST", L"/voices/prepare", "{\"key\":" + jstr(key) + ",\"voices\":" + prepareList() + "}", 5000);
             }
-            svcInfo(fmt(C.french ? "pr\xC3\xAAt, %d voix%s" : "ready, %d voices%s", voices,
-                        j["preparing"].b ? (C.french ? " (+ en pr\xC3\xA9paration)" : " (+ preparing)") : ""));
+            svcInfo(fmt(T3("ready, %d voices%s", "pr\xC3\xAAt, %d voix%s", "haz\xC4\xB1r, %d ses%s"), voices,
+                        j["preparing"].b ? (T3(" (+ preparing)", " (+ en pr\xC3\xA9paration)", " (+ haz\xC4\xB1rlan\xC4\xB1yor)")) : ""));
         } else {
             g_svc = SvcStarting;
-            svcInfo(C.french ? "chargement des mod\xC3\xA8les..." : "loading models...");
+            svcInfo(T3("loading models...", "chargement des mod\xC3\xA8les...", "modeller y\xC3\xBCkleniyor..."));
         }
         return;
     }
@@ -146,13 +146,13 @@ void svcCheck() {
         if (g_svcLaunchedAt) logf("service local : toujours muet apres 4 min, nouvel essai");
         g_svcLaunchedAt = now();
         g_svc = launchService() ? SvcStarting : SvcFailed;
-        if (g_svc == SvcStarting) svcInfo(C.french ? "d\xC3\xA9marrage..." : "starting...");
+        if (g_svc == SvcStarting) svcInfo(T3("starting...", "d\xC3\xA9marrage...", "ba\xC5\x9Flat\xC4\xB1l\xC4\xB1yor..."));
     }
 }
 
 // Appelee par la fibre : verifie le service toutes les 3 s tant qu'il demarre, toutes les 20 s ensuite.
 void svcTick() {
-    if (!C.enabled || C.voiceMode != 2) return;
+    if (!C.enabled || voiceMode() != 2) return;  // en turc, pas de service local (voix Gemini)
     const uint64_t every = g_svc == SvcReady ? 20000 : g_svc == SvcFailed ? 30000 : 3000;
     if (now() - g_svcCheckedAt < every || g_svcBusy.exchange(true)) return;
     g_svcCheckedAt = now();
@@ -162,14 +162,14 @@ void svcTick() {
     });
 }
 
-bool svcReady() { return C.voiceMode == 2 && g_svc == SvcReady; }
+bool svcReady() { return voiceMode() == 2 && g_svc == SvcReady; }
 
-std::string localVoiceName(const std::string& bucket) { return std::string(C.french ? "fr_" : "en_") + bucket; }
+std::string localVoiceName(const std::string& bucket) { return std::string(langCode()) + "_" + bucket; }
 
 // Une replique hors conversation (alerte, essai d'accent) avec la voix locale : true si elle a ete jouee.
 bool speakLocal(const std::string& bucket, const std::string& text, uint64_t tag = 0, const std::string& mood = {}) {
     const std::string body = "{\"text\":" + jstr(text) + ",\"voice\":" + jstr(localVoiceName(bucket)) + ",\"lang\":\"" +
-                             (C.french ? "fr" : "en") + "\",\"sex\":\"" + (bucket.size() && bucket.back() == 'f' ? "f" : "m") + "\",\"mood\":" + jstr(mood) + "}";
+                             langCode() + "\",\"sex\":\"" + (bucket.size() && bucket.back() == 'f' ? "f" : "m") + "\",\"mood\":" + jstr(mood) + "}";
     const HttpResult h = localHttp(L"POST", L"/tts", body, 30000);
     std::vector<int16_t> pcm;
     int rate = 24000;

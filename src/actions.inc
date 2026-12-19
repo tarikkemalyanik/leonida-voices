@@ -72,7 +72,7 @@ void arrestJob(Ped cop, Ped suspect, std::string copName) {
         WAIT(1500);
         const bool cuffed = safe<bool>(id::IS_PED_CUFFED, suspect);
         logf("arrestation : %s %s", copName.c_str(), cuffed ? "a passe les menottes au suspect" : "a arrete le suspect (le jeu ne confirme pas les menottes)");
-        status(fmt(C.french ? "%s a arr\xC3\xAAt\xC3\xA9 le suspect" : "%s arrested the suspect", copName.c_str()), 5000);
+        status(fmt(T3("%s arrested the suspect", "%s a arr\xC3\xAAt\xC3\xA9 le suspect", "%s \xC5\x9F\xC3\xBCpheliyi tutuklad\xC4\xB1"), copName.c_str()), 5000);
         vh::invoke<void>(id::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS, cop, FALSE);
     });
 }
@@ -255,8 +255,8 @@ void payPlayer(const std::string& who, int amount) {
     gameJob([who, amount] {
         int64_t before = 0, after = 0;
         const wallet::Result r = wallet::credit(me(), amount, &before, &after);
-        if (r == wallet::Result::Ok) status(fmt(C.french ? "%s te donne %d $ (portefeuille : %lld $)" : "%s gives you $%d (wallet: $%lld)", who.c_str(), amount, (long long)after), 6000);
-        else status(fmt(C.french ? "%s veut te donner %d $ : %s" : "%s wants to give you $%d: %s", who.c_str(), amount, wallet::text(r)), 7000);
+        if (r == wallet::Result::Ok) status(fmt(T3("%s gives you $%d (wallet: $%lld)", "%s te donne %d $ (portefeuille : %lld $)", "%s sana %d $ veriyor (c\xC3\xBCzdan: %lld $)"), who.c_str(), amount, (long long)after), 6000);
+        else status(fmt(T3("%s wants to give you $%d: %s", "%s veut te donner %d $ : %s", "%s sana %d $ vermek istiyor: %s"), who.c_str(), amount, wallet::text(r)), 7000);
         logf("argent : %s -> joueur %d $ : %s (%lld -> %lld)", who.c_str(), amount, wallet::text(r), (long long)before, (long long)after);
     });
 }
@@ -271,10 +271,10 @@ void chargePlayer(Npc& n, int amount, std::function<void()> then = {}) {
         if (r == wallet::Result::Ok) r = wallet::set(cash - amount);
         if (r == wallet::Result::Ok) {
             if (Npc* m = findNpc(who)) m->wallet += amount;
-            status(fmt(C.french ? "Tu donnes %d $ \xC3\xA0 %s" : "You give $%d to %s", amount, name.c_str()), 5000);
+            status(fmt(T3("You give $%d to %s", "Tu donnes %d $ \xC3\xA0 %s", "%d $ veriyorsun (%s)"), amount, name.c_str()), 5000);
             if (then) then();
         } else {
-            status(fmt(C.french ? "Pas pu payer %d $ : %s" : "Couldn't pay $%d: %s", amount, r == wallet::Result::Invalid ? (C.french ? "pas assez d'argent" : "not enough cash") : wallet::text(r)), 6000);
+            status(fmt(T3("Couldn't pay $%d: %s", "Pas pu payer %d $ : %s", "%d $ \xC3\xB6" "deyemedin: %s"), amount, r == wallet::Result::Invalid ? (T3("not enough cash", "pas assez d'argent", "yeterli paran yok")) : wallet::text(r)), 6000);
         }
         logf("argent : joueur -> %s %d $ : %s", name.c_str(), amount, wallet::text(r));
     });
@@ -292,9 +292,9 @@ void robPlayerCash(Npc& n, int wanted) {
         if (r == wallet::Result::Ok && take > 0) r = wallet::set(cash - take);
         if (r == wallet::Result::Ok && take > 0) {
             if (Npc* m = findNpc(who)) m->wallet += int(take);
-            status(fmt(C.french ? "%s t'a braqu\xC3\xA9 : -%lld $" : "%s robbed you: -$%lld", name.c_str(), (long long)take), 6000);
+            status(fmt(T3("%s robbed you: -$%lld", "%s t'a braqu\xC3\xA9 : -%lld $", "%s seni soydu: -%lld $"), name.c_str(), (long long)take), 6000);
         } else {
-            status(fmt(C.french ? "%s n'a rien pu te prendre" : "%s couldn't take anything", name.c_str()), 5000);
+            status(fmt(T3("%s couldn't take anything", "%s n'a rien pu te prendre", "%s hi\xC3\xA7" "bir \xC5\x9F" "ey alamad\xC4\xB1"), name.c_str()), 5000);
         }
         logf("braquage : %s prend %lld $ au joueur : %s", name.c_str(), (long long)take, wallet::text(r));
     });
@@ -335,8 +335,8 @@ void npcGivesWeapon(Npc& n) {
         removeAllWeapons(ped);
         const bool ok = giveWeapon(me(), w, true);
         const std::string wn = weaponName(w).empty() ? "une arme" : weaponName(w);
-        status(ok ? fmt(C.french ? "%s te donne : %s" : "%s gives you: %s", name.c_str(), wn.c_str())
-                  : fmt(C.french ? "%s n'a pas pu te donner son arme" : "%s couldn't hand you the weapon", name.c_str()), 6000);
+        status(ok ? fmt(T3("%s gives you: %s", "%s te donne : %s", "%s sana veriyor: %s"), name.c_str(), wn.c_str())
+                  : fmt(T3("%s couldn't hand you the weapon", "%s n'a pas pu te donner son arme", "%s silah\xC4\xB1n\xC4\xB1 sana veremedi"), name.c_str()), 6000);
         logf("arme : %s -> joueur %08X %s", name.c_str(), w, ok ? "ok" : "ECHEC");
     });
 }
@@ -346,12 +346,12 @@ void npcTakesWeapon(Npc& n) {
     const std::string name = n.name;
     gameJob([ped, name] {
         const uint32_t w = currentWeapon(me());
-        if (!w) return status(C.french ? "Tu n'as pas d'arme en main" : "You're not holding a weapon");
+        if (!w) return status(T3("You're not holding a weapon", "Tu n'as pas d'arme en main", "Elinde silah yok"));
         const bool ok = giveWeapon(ped, w, true);
         if (ok) removeOneWeapon(me(), w);
         const std::string wn = weaponName(w).empty() ? "ton arme" : weaponName(w);
-        status(ok ? fmt(C.french ? "Tu donnes \xC3\xA0 %s : %s" : "You give %s: %s", name.c_str(), wn.c_str())
-                  : fmt(C.french ? "%s n'a pas pu prendre l'arme" : "%s couldn't take the weapon", name.c_str()), 6000);
+        status(ok ? fmt(T3("You give %s: %s", "Tu donnes \xC3\xA0 %s : %s", "%s al\xC4\xB1yor: %s"), name.c_str(), wn.c_str())
+                  : fmt(T3("%s couldn't take the weapon", "%s n'a pas pu prendre l'arme", "%s silah\xC4\xB1 alamad\xC4\xB1"), name.c_str()), 6000);
         logf("arme : joueur -> %s %08X %s", name.c_str(), w, ok ? "ok" : "ECHEC");
     });
 }
@@ -385,9 +385,9 @@ void dropWeapon(const Ped& ped, const std::string& name) {
 void giveAmmo(const std::string& name) {
     gameJob([name] {
         const uint32_t w = currentWeapon(me());
-        if (!w) return status(C.french ? "Sors ton arme pour qu'il te file des balles" : "Hold your weapon to get ammo", 5000);
+        if (!w) return status(T3("Hold your weapon to get ammo", "Sors ton arme pour qu'il te file des balles", "Mermi almak i\xC3\xA7in silah\xC4\xB1n\xC4\xB1 eline al"), 5000);
         fillAmmo(me(), w);
-        status(fmt(C.french ? "%s te file des munitions" : "%s gives you ammo", name.c_str()), 5000);
+        status(fmt(T3("%s gives you ammo", "%s te file des munitions", "%s sana mermi veriyor"), name.c_str()), 5000);
         logf("munitions : %s -> joueur %08X", name.c_str(), w);
     });
 }
@@ -575,8 +575,8 @@ bool combatTick(Npc& n, uint64_t t) {
                     o->fightNote = std::string(won ? "you lost a fistfight against " : "you won a fistfight against ") + n.name, o->fightAt = t;
                 }
                 logf("bagarre %s : finie (%s, %.0f%% / %.0f%%)", n.name.c_str(), won ? "gagnee" : "perdue", me2 * 100, foe2 * 100);
-                status(won ? fmt(C.french ? "%s a gagn\xC3\xA9 la bagarre" : "%s won the fight", n.name.c_str())
-                           : fmt(C.french ? "%s a perdu la bagarre" : "%s lost the fight", n.name.c_str()), 5000);
+                status(won ? fmt(T3("%s won the fight", "%s a gagn\xC3\xA9 la bagarre", "%s kavgay\xC4\xB1 kazand\xC4\xB1"), n.name.c_str())
+                           : fmt(T3("%s lost the fight", "%s a perdu la bagarre", "%s kavgay\xC4\xB1 kaybetti"), n.name.c_str()), 5000);
                 const Ped f = n.foe;
                 calm(n);
                 vh::invoke<void>(id::CLEAR_PED_TASKS, n.ped, FALSE, FALSE);
@@ -673,8 +673,8 @@ void callFriends(Npc& n) {
             else startFollow(m);
             ++made;
         }
-        status(made ? fmt(C.french ? "%s a appel\xC3\xA9 %d potes en renfort" : "%s called %d friends", name.c_str(), made)
-                    : (C.french ? "Ses potes ne sont pas venus" : "Their friends didn't show up"), 6000);
+        status(made ? fmt(T3("%s called %d friends", "%s a appel\xC3\xA9 %d potes en renfort", "%s yard\xC4\xB1ma %d kankas\xC4\xB1n\xC4\xB1 \xC3\xA7" "a\xC4\x9F\xC4\xB1rd\xC4\xB1"), name.c_str(), made)
+                    : (T3("Their friends didn't show up", "Ses potes ne sont pas venus", "Kankalar\xC4\xB1 gelmedi")), 6000);
     });
 }
 
@@ -845,7 +845,7 @@ void applyOne(Npc& n, const Act& r) {
     else if (a == "go_place" || a == "flee_to" || a == "wait_at" || a == "guide") {
         Vector3 to;
         bool wp = false;
-        if (!placeCoords(r.place, &to, &wp)) return status(C.french ? "Mets un point GPS ou dis un quartier" : "Set a waypoint or name a district");
+        if (!placeCoords(r.place, &to, &wp)) return status(T3("Set a waypoint or name a district", "Mets un point GPS ou dis un quartier", "GPS noktas\xC4\xB1 koy ya da bir semt s\xC3\xB6yle"));
         if (a == "flee_to") calm(n);
         if (driving && a == "guide" && pVeh == myVeh) n.chainPlace = r.place, n.veh = myVeh, startChain(n, Npc::Chain::Chauffeur, "chauffeur");
         else if (driving) n.chainPlace = r.place, n.veh = myVeh, n.fast = a == "flee_to", startChain(n, Npc::Chain::Drive, a);
@@ -874,16 +874,16 @@ void applyOne(Npc& n, const Act& r) {
             if (last.valid() && exists(last) && dist(coords(last), coords(ped)) < 30.f) v = last;
         }
         if (a == "wait_in_car" && myVeh.valid()) v = myVeh;
-        if (!v.valid()) return status(C.french ? "Pas de voiture \xC3\xA0 toi par ici" : "No car of yours around");
+        if (!v.valid()) return status(T3("No car of yours around", "Pas de voiture \xC3\xA0 toi par ici", "Yak\xC4\xB1nda senin araban yok"));
         if (a == "wait_in_car") n.stayInCar = true, post("", 600000);
         if (myVeh == v) return;
         const int seat = freePassengerSeat(v);
-        if (seat == -2) return status(C.french ? "Plus de place dans ta voiture" : "No free seat in your car");
+        if (seat == -2) return status(T3("No free seat in your car", "Plus de place dans ta voiture", "Arabanda bo\xC5\x9F yer yok"));
         clear(), enterVehicle(ped, v, seat, n.hurry), n.veh = v, n.nextFollow = tm + 14000;
     }
     else if (a == "use_car") {
         const Vehicle v = pickCar(n, r, false);
-        if (!v.valid()) return status(C.french ? "Aucune voiture autour" : "No car around");
+        if (!v.valid()) return status(T3("No car around", "Aucune voiture autour", "Etrafta araba yok"));
         n.veh = v;
         if (myVeh == v && driving) return;
         clear(), enterVehicle(ped, v, -1, true, seatPed(v, -1).valid());
@@ -902,7 +902,7 @@ void applyOne(Npc& n, const Act& r) {
     }
     else if (a == "steal_car" || a == "carjack") {
         const Vehicle v = pickCar(n, r, false);
-        if (!v.valid() || !exists(v)) return status(C.french ? "Aucune voiture \xC3\xA0 voler autour" : "No car to steal around");
+        if (!v.valid() || !exists(v)) return status(T3("No car to steal around", "Aucune voiture \xC3\xA0 voler autour", "Etrafta \xC3\xA7" "al\xC4\xB1nacak araba yok"));
         n.veh = v;
         clear();
         enterVehicle(ped, v, -1, true, true);
@@ -914,7 +914,7 @@ void applyOne(Npc& n, const Act& r) {
         if (n.veh.valid()) return startChain(n, Npc::Chain::PickUp, a);
         // pas de voiture : il en prend une et vient te chercher avec
         const Vehicle v = pickCar(n, r, false);
-        if (!v.valid()) return status(C.french ? "Pas de voiture pour venir te chercher" : "No car to come and get you");
+        if (!v.valid()) return status(T3("No car to come and get you", "Pas de voiture pour venir te chercher", "Seni almaya gelecek araba yok"));
         n.veh = v;
         clear(), enterVehicle(ped, v, -1, true, true);
         startChain(n, Npc::Chain::StealCar, a);
@@ -922,7 +922,7 @@ void applyOne(Npc& n, const Act& r) {
     else if (a == "chauffeur" || a == "take_wheel" || a == "cruise") {
         n.chainPlace = r.place;
         n.veh = driving ? myVeh : pVeh.valid() ? pVeh : (n.veh.valid() && exists(n.veh)) ? n.veh : myVeh;
-        if (!n.veh.valid()) return status(C.french ? "Il lui faut une voiture : la tienne ou la sienne" : "They need a car: yours or theirs");
+        if (!n.veh.valid()) return status(T3("They need a car: yours or theirs", "Il lui faut une voiture : la tienne ou la sienne", "Araba laz\xC4\xB1m: ya seninki ya onunki"));
         startChain(n, Npc::Chain::Chauffeur, a);
     }
     else if (a == "drive_to" || a == "race") {
@@ -930,7 +930,7 @@ void applyOne(Npc& n, const Act& r) {
         if (driving) n.veh = myVeh, startChain(n, Npc::Chain::Drive, a);
         else {  // il ne conduit pas : il prend le volant de ta voiture (ou de la sienne)
             n.veh = pVeh.valid() ? pVeh : (n.veh.valid() && exists(n.veh)) ? n.veh : myVeh;
-            if (!n.veh.valid()) return status(C.french ? "Il lui faut une voiture : la tienne ou la sienne" : "They need a car: yours or theirs");
+            if (!n.veh.valid()) return status(T3("They need a car: yours or theirs", "Il lui faut une voiture : la tienne ou la sienne", "Araba laz\xC4\xB1m: ya seninki ya onunki"));
             startChain(n, Npc::Chain::Chauffeur, a);
         }
     }
@@ -949,7 +949,7 @@ void applyOne(Npc& n, const Act& r) {
     else if (a == "all_out") { if (myVeh.valid()) vh::invoke<void>(id::TASK_EVERYONE_LEAVE_VEHICLE, myVeh, FALSE); }
     else if (a == "stop_car") { if (myVeh.valid()) vh::invoke<void>(id::TASK_VEHICLE_TEMP_ACTION, ped, myVeh, 1, 5000); }
     else if (a == "park") {
-        if (!driving) return status(C.french ? "Il ne conduit pas" : "They aren't driving");
+        if (!driving) return status(T3("They aren't driving", "Il ne conduit pas", "Arabay\xC4\xB1 o s\xC3\xBCrm\xC3\xBCyor"));
         vh::invoke<void>(id::TASK_VEHICLE_TEMP_ACTION, ped, myVeh, 1, 8000);
         n.stayInCar = true, n.mode = Mode::Listening, post("", 600000);
         const Vehicle v = myVeh;
@@ -964,7 +964,7 @@ void applyOne(Npc& n, const Act& r) {
         if (v.valid()) vh::invoke<void>(id::SET_VEHICLE_ENGINE_ON, v, TRUE, TRUE, FALSE);
     }
     else if (a == "burnout") {
-        if (!driving) return status(C.french ? "Il ne conduit pas" : "They aren't driving");
+        if (!driving) return status(T3("They aren't driving", "Il ne conduit pas", "Arabay\xC4\xB1 o s\xC3\xBCrm\xC3\xBCyor"));
         const Vehicle v = myVeh;
         vh::invoke<void>(id::TASK_VEHICLE_TEMP_ACTION, ped, v, 1, 4500);
         longJob([v] {
@@ -975,17 +975,17 @@ void applyOne(Npc& n, const Act& r) {
     }
     else if (a == "lights_on" || a == "lights_off" || a == "lock_car" || a == "unlock_car") {
         const Vehicle v = myVeh.valid() ? myVeh : pickCar(n, r, true);
-        if (!v.valid()) return status(C.french ? "Pas de voiture" : "No car");
+        if (!v.valid()) return status(T3("No car", "Pas de voiture", "Araba yok"));
         if (a == "lights_on" || a == "lights_off") vh::invoke<void>(id::SET_VEHICLE_LIGHTS, v, a == "lights_on" ? 3 : 1);
         else {
             vh::invoke<void>(id::SET_VEHICLE_DOORS_LOCKED, v, a == "lock_car" ? 2 : 1);
-            status(a == "lock_car" ? (C.french ? "Voiture verrouill\xC3\xA9" "e" : "Car locked") : (C.french ? "Voiture ouverte" : "Car unlocked"), 4000);
+            status(a == "lock_car" ? (T3("Car locked", "Voiture verrouill\xC3\xA9" "e", "Araba kilitlendi")) : (T3("Car unlocked", "Voiture ouverte", "Araban\xC4\xB1n kilidi a\xC3\xA7\xC4\xB1ld\xC4\xB1")), 4000);
         }
     }
     else if (a == "open_trunk" || a == "fix_car" || a == "wash_car" || a == "sabotage" || a == "pop_tires" || a == "blow_up_car") {
         const bool mine = a == "open_trunk" || a == "fix_car" || a == "wash_car";
         const Vehicle v = pickCar(n, r, mine);
-        if (!v.valid()) return status(C.french ? "Aucune voiture par ici" : "No car around");
+        if (!v.valid()) return status(T3("No car around", "Aucune voiture par ici", "Etrafta araba yok"));
         n.veh = v;
         startChain(n, Npc::Chain::CarWork, a);
     }
@@ -1040,7 +1040,7 @@ void applyOne(Npc& n, const Act& r) {
         const Ped suspect = tOk && t != p ? t : n.foe.valid() && n.foe != p && alive(n.foe) ? Ped(n.foe) : Ped{};
         callCops(ped, suspect);
     }
-    else if (a == "clear_wanted") vh::invoke<void>(id::CLEAR_PLAYER_WANTED_LEVEL, p), status(C.french ? "Avis de recherche effac\xC3\xA9" : "Wanted level cleared");
+    else if (a == "clear_wanted") vh::invoke<void>(id::CLEAR_PLAYER_WANTED_LEVEL, p), status(T3("Wanted level cleared", "Avis de recherche effac\xC3\xA9", "Aranma seviyesi silindi"));
     else if (a == "bribe") {
         if (r.n > 0) chargePlayer(n, r.n, [] { vh::invoke<void>(id::CLEAR_PLAYER_WANTED_LEVEL, me()); });
     }
@@ -1199,7 +1199,7 @@ void stepChain(Npc& n) {
                 // la suite (chauffeur...) ou "viens me chercher" : il reste au volant
                 if (!n.queue.empty() || n.chainAct == "pick_me_up") {
                     n.stayInCar = true, n.postAct.clear(), n.posted = tm + 600000;
-                    status(fmt(C.french ? "%s est l\xC3\xA0 avec une voiture" : "%s is here with a car", n.name.c_str()), 5000);
+                    status(fmt(T3("%s is here with a car", "%s est l\xC3\xA0 avec une voiture", "%s arabayla geldi"), n.name.c_str()), 5000);
                     return endChain(n, "voiture amenee, il reste au volant");
                 }
                 n.step = 2, n.chainNext = tm + 2500;
@@ -1212,7 +1212,7 @@ void stepChain(Npc& n) {
             return;
         }
         vh::invoke<void>(id::TASK_GO_TO_ENTITY, ped, p, 8000, 1.5f, 1.0f);
-        status(fmt(C.french ? "%s t'a ramen\xC3\xA9 une voiture" : "%s brought you a car", n.name.c_str()), 5000);
+        status(fmt(T3("%s brought you a car", "%s t'a ramen\xC3\xA9 une voiture", "%s sana bir araba getirdi"), n.name.c_str()), 5000);
         return endChain(n, "voiture livree");
     }
     case C_::PickUp: {
@@ -1226,7 +1226,7 @@ void stepChain(Npc& n) {
         if (flat(coords(n.veh), pc) < 14.f) {
             vh::invoke<void>(id::TASK_VEHICLE_TEMP_ACTION, ped, n.veh, 1, 4000);
             n.stayInCar = true, n.postAct.clear(), n.posted = tm + 600000;
-            status(fmt(C.french ? "%s est l\xC3\xA0, monte" : "%s is here, get in", n.name.c_str()), 5000);
+            status(fmt(T3("%s is here, get in", "%s est l\xC3\xA0, monte", "%s geldi, bin"), n.name.c_str()), 5000);
             return endChain(n, "arrive");
         }
         return;
@@ -1237,7 +1237,7 @@ void stepChain(Npc& n) {
         if (!drives) {
             if (vh::invoke<bool>(id::IS_PED_IN_VEHICLE, ped, n.veh, FALSE, FALSE, FALSE)) return;  // en train de s'installer
             if (isDriverOf(p, n.veh)) {
-                if (tm - n.warnedAt > 8000) n.warnedAt = tm, status(C.french ? "Laisse-lui le volant : sors ou passe c\xC3\xB4t\xC3\xA9 passager" : "Let them drive: get out or move over", 6000);
+                if (tm - n.warnedAt > 8000) n.warnedAt = tm, status(T3("Let them drive: get out or move over", "Laisse-lui le volant : sors ou passe c\xC3\xB4t\xC3\xA9 passager", "Direksiyonu ona b\xC4\xB1rak: in ya da yan koltu\xC4\x9F" "a ge\xC3\xA7"), 6000);
                 return;
             }
             if (vh::invoke<bool>(id::IS_VEHICLE_SEAT_FREE, n.veh, -1) && n.step == 0) enterVehicle(ped, n.veh, -1, false), n.step = 1, n.chainAt = tm;
@@ -1246,7 +1246,7 @@ void stepChain(Npc& n) {
         }
         if (!vh::invoke<bool>(id::IS_PED_IN_VEHICLE, p, n.veh, FALSE, FALSE, FALSE)) {
             if (n.chainAct == "cruise" && n.step >= 2) return endChain(n, "le joueur est descendu");
-            if (tm - n.warnedAt > 10000) n.warnedAt = tm, status(C.french ? "Monte c\xC3\xB4t\xC3\xA9 passager" : "Get in as a passenger", 6000);
+            if (tm - n.warnedAt > 10000) n.warnedAt = tm, status(T3("Get in as a passenger", "Monte c\xC3\xB4t\xC3\xA9 passager", "Yolcu koltu\xC4\x9Funa bin"), 6000);
             return;
         }
         if (n.chainAct == "cruise") {  // balade sans destination
@@ -1260,7 +1260,7 @@ void stepChain(Npc& n) {
         Vector3 to;
         bool wp = false;
         if (!placeCoords(n.chainPlace, &to, &wp)) {
-            if (tm - n.warnedAt > 10000) n.warnedAt = tm, status(C.french ? "Mets un point GPS (ou dis-lui un quartier)" : "Set a waypoint (or name a district)", 6000);
+            if (tm - n.warnedAt > 10000) n.warnedAt = tm, status(T3("Set a waypoint (or name a district)", "Mets un point GPS (ou dis-lui un quartier)", "GPS noktas\xC4\xB1 koy (ya da ona bir semt s\xC3\xB6yle)"), 6000);
             return;
         }
         if (n.step < 2 || flat(to, n.dest) > 25.f) {
@@ -1270,7 +1270,7 @@ void stepChain(Npc& n) {
         }
         if (flat(coords(n.veh), to) < 20.f) {
             vh::invoke<void>(id::TASK_VEHICLE_TEMP_ACTION, ped, n.veh, 1, 4000);
-            status(C.french ? "Arriv\xC3\xA9s" : "We're here", 4000);
+            status(T3("We're here", "Arriv\xC3\xA9s", "Geldik"), 4000);
             n.stayInCar = true;
             return endChain(n, "arrive");
         }
@@ -1318,7 +1318,7 @@ void stepChain(Npc& n) {
             }
             if (w == "guide") {
                 vh::invoke<void>(id::TASK_TURN_PED_TO_FACE_ENTITY, ped, p, 5000, 0.f, 0.f, 0.f);
-                status(fmt(C.french ? "%s : c'est ici" : "%s: this is it", n.name.c_str()), 5000);
+                status(fmt(T3("%s: this is it", "%s : c'est ici", "%s: i\xC5\x9Fte buras\xC4\xB1"), n.name.c_str()), 5000);
                 return endChain(n, "arrive");
             }
             if (w == "flee_to") return endChain(n, "arrive", n.queue.empty() ? Mode::Gone : Mode::Listening);
@@ -1330,7 +1330,7 @@ void stepChain(Npc& n) {
             if (!n.loot && dp > 16.f) {
                 vh::invoke<void>(id::TASK_TURN_PED_TO_FACE_ENTITY, ped, p, -1, 0.f, 0.f, 0.f);
                 n.loot = 1;
-                status(fmt(C.french ? "%s t'attend" : "%s is waiting for you", n.name.c_str()), 3000);
+                status(fmt(T3("%s is waiting for you", "%s t'attend", "%s seni bekliyor"), n.name.c_str()), 3000);
                 return;
             }
             if (n.loot && dp < 7.f) n.loot = 0, go();
@@ -1358,7 +1358,7 @@ void stepChain(Npc& n) {
         }
         vh::invoke<void>(id::CLEAR_PED_TASKS, ped, FALSE, FALSE);
         healPed(p);
-        status(fmt(C.french ? "%s t'a soign\xC3\xA9" : "%s patched you up", n.name.c_str()), 5000);
+        status(fmt(T3("%s patched you up", "%s t'a soign\xC3\xA9", "%s yaralar\xC4\xB1n\xC4\xB1 sard\xC4\xB1"), n.name.c_str()), 5000);
         return endChain(n, "joueur soigne");
     }
     case C_::CarWork: {  // reparer, laver, ouvrir le coffre, saboter, crever les pneus, faire sauter
@@ -1369,7 +1369,7 @@ void stepChain(Npc& n) {
         if (n.step == 0) {
             if (!onFoot(n, tm)) return;
             if (w == "blow_up_car" && pInside) {
-                status(C.french ? "Sors d'abord de cette voiture" : "Get out of that car first", 5000);
+                status(T3("Get out of that car first", "Sors d'abord de cette voiture", "\xC3\x96nce o arabadan in"), 5000);
                 return endChain(n, "joueur dans la voiture");
             }
             vh::invoke<void>(id::TASK_GO_TO_ENTITY, ped, n.veh, -1, 2.0f, 2.0f);
@@ -1395,28 +1395,28 @@ void stepChain(Npc& n) {
                 vh::invoke<void>(id::SET_VEHICLE_ENGINE_HEALTH, n.veh, 1000.f);
                 vh::invoke<void>(id::SET_VEHICLE_BODY_HEALTH, n.veh, 1000.f);
                 vh::invoke<void>(id::SET_VEHICLE_DIRT_LEVEL, n.veh, 0.f);
-                done = C.french ? "%s a r\xC3\xA9par\xC3\xA9 la voiture" : "%s fixed the car";
+                done = T3("%s fixed the car", "%s a r\xC3\xA9par\xC3\xA9 la voiture", "%s arabay\xC4\xB1 tamir etti");
             } else if (w == "wash_car") {
                 vh::invoke<void>(id::SET_VEHICLE_DIRT_LEVEL, n.veh, 0.f);
-                done = C.french ? "%s a lav\xC3\xA9 la voiture" : "%s washed the car";
+                done = T3("%s washed the car", "%s a lav\xC3\xA9 la voiture", "%s arabay\xC4\xB1 y\xC4\xB1kad\xC4\xB1");
             } else if (w == "open_trunk") {
                 vh::invoke<void>(id::SET_VEHICLE_DOOR_OPEN, n.veh, 5, FALSE, FALSE);
-                done = C.french ? "%s a ouvert le coffre" : "%s opened the trunk";
+                done = T3("%s opened the trunk", "%s a ouvert le coffre", "%s bagaj\xC4\xB1 a\xC3\xA7t\xC4\xB1");
             } else if (w == "sabotage") {
                 vh::invoke<void>(id::SET_VEHICLE_ENGINE_HEALTH, n.veh, 0.f);
                 vh::invoke<void>(id::SET_VEHICLE_UNDRIVEABLE, n.veh, TRUE);
-                done = C.french ? "%s a sabot\xC3\xA9 le moteur" : "%s sabotaged the engine";
+                done = T3("%s sabotaged the engine", "%s a sabot\xC3\xA9 le moteur", "%s motoru sabote etti");
             } else if (w == "pop_tires") {
                 vh::invoke<void>(id::SET_VEHICLE_TYRES_CAN_BURST, n.veh, TRUE);
                 for (int wh = 0; wh < 6; ++wh) vh::invoke<void>(id::SET_VEHICLE_TYRE_BURST, n.veh, wh, TRUE, 1000.f);
-                done = C.french ? "%s a crev\xC3\xA9 les pneus" : "%s slashed the tires";
+                done = T3("%s slashed the tires", "%s a crev\xC3\xA9 les pneus", "%s lastikleri patlatt\xC4\xB1");
             } else {  // bombe posee : il s'eloigne, ca saute quand il est loin et toi aussi
                 float dx = nc.x - vc.x, dy = nc.y - vc.y;
                 const float l = std::sqrt(dx * dx + dy * dy);
                 if (l > 0.1f) dx /= l, dy /= l;
                 else dx = 1.f, dy = 0.f;
                 vh::invoke<void>(id::TASK_GO_TO_COORD_ANY_MEANS, ped, vec(vc.x + dx * 30.f, vc.y + dy * 30.f, nc.z), 3.0f, Entity{}, FALSE, uint32_t(kCalmStyle), -1.f);
-                status(C.french ? "Bombe pos\xC3\xA9" "e : \xC3\xA9loigne-toi !" : "Bomb planted: get away!", 5000);
+                status(T3("Bomb planted: get away!", "Bombe pos\xC3\xA9" "e : \xC3\xA9loigne-toi !", "Bomba kuruldu: uzakla\xC5\x9F!"), 5000);
                 n.step = 3, n.chainAt = tm;
                 return;
             }
@@ -1424,11 +1424,11 @@ void stepChain(Npc& n) {
             return endChain(n, w.c_str());
         }
         if (pInside) {
-            status(C.french ? "Bombe d\xC3\xA9samorc\xC3\xA9" "e : tu es dans la voiture" : "Bomb defused: you're in the car", 5000);
+            status(T3("Bomb defused: you're in the car", "Bombe d\xC3\xA9samorc\xC3\xA9" "e : tu es dans la voiture", "Bomba devre d\xC4\xB1\xC5\x9F\xC4\xB1: sen arabadas\xC4\xB1n"), 5000);
             return endChain(n, "annule, joueur dans la voiture");
         }
         if (dist(pc, vc) < 12.f) {
-            if (tm - n.warnedAt > 4000) n.warnedAt = tm, status(C.french ? "\xC3\x89loigne-toi de la voiture !" : "Get away from the car!", 3500);
+            if (tm - n.warnedAt > 4000) n.warnedAt = tm, status(T3("Get away from the car!", "\xC3\x89loigne-toi de la voiture !", "Arabadan uzakla\xC5\x9F!"), 3500);
             if (tm - n.chainAt > 40000) return endChain(n, "annule, joueur trop pres");
             return;
         }
@@ -1510,7 +1510,7 @@ void stepChain(Npc& n) {
         if (!alive(n.target)) return endChain(n, "cible perdue");
         const float dt = dist(nc, coords(n.target));
         if (dt > 160.f) {
-            status(fmt(C.french ? "%s a perdu la cible" : "%s lost the target", n.name.c_str()), 5000);
+            status(fmt(T3("%s lost the target", "%s a perdu la cible", "%s hedefi kaybetti"), n.name.c_str()), 5000);
             return endChain(n, "cible semee");
         }
         n.chainNext = tm + 2500;
@@ -1581,9 +1581,9 @@ void stepChain(Npc& n) {
             if (!cops && alive(o) && isCop(groupOf(o)) && dist(pc, coords(o)) < 60.f) cops = true;
         if (cops && tm - n.warnedAt > 30000) {
             n.warnedAt = tm;
-            const std::string line = C.french ? "Attention, les flics ! Bouge de l\xC3\xA0 !" : "Heads up, cops! Move!";
+            const std::string line = T3("Heads up, cops! Move!", "Attention, les flics ! Bouge de l\xC3\xA0 !", "Dikkat, polis! Ka\xC3\xA7 oradan!");
             g_sub = {n.name, line, 0xFF6B5BFF, tm + 4000};
-            speak(n.voice, n.pitch, n.rate, line, C.voiceMode == 1 ? n.voiceId : std::string(), "urgent, alarmed, shouting", n.bucket, n.ped, "scared");
+            speak(n.voice, n.pitch, n.rate, line, voiceMode() == 1 ? n.voiceId : std::string(), "urgent, alarmed, shouting", n.bucket, n.ped, "scared");
         }
         return;
     }
