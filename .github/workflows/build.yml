@@ -15,7 +15,11 @@ jobs:
           arch: x64
       - name: Build LeonidaVoices.asi
         shell: cmd
-        run: call build.bat > build-log.txt 2>&1 & set RC=%ERRORLEVEL% & type build-log.txt & exit /b %RC%
+        run: |
+          call build.bat > build-log.txt 2>&1
+          set RC=%ERRORLEVEL%
+          type build-log.txt
+          exit /b %RC%
       - name: Report compile errors
         if: failure()
         shell: pwsh
