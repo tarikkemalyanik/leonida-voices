@@ -28,8 +28,8 @@ jobs:
       - name: Compare exports and DLL imports with v1.3.1
         shell: pwsh
         run: |
-          git fetch --depth 1 origin 505106f
-          git worktree add ..\base 505106f
+          git fetch --depth 1 origin 505106f441569671479059967aa9fea7ad8530f1
+          git worktree add ..\base FETCH_HEAD
           Push-Location ..\base; cmd /c build.bat; Pop-Location
           foreach ($k in 'exports','dependents') {
             $a = dumpbin /nologo /$k ..\base\build\LeonidaVoices.asi | Select-String '^\s+(\d+\s+\w+\s+\w+\s+\S+|\S+\.dll)\s*$' | ForEach-Object { $_.Line.Trim() -replace '^\d+\s+\w+\s+\w+\s+','' }
