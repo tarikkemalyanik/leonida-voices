@@ -1,0 +1,23 @@
+name: build
+
+on:
+  push:
+    branches: [turkish-language]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Build LeonidaVoices.asi
+        shell: cmd
+        run: call build.bat
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LeonidaVoices-asi
+          path: build/LeonidaVoices.asi
+          if-no-files-found: error
